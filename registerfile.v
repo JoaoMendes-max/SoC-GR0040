@@ -31,14 +31,13 @@ module registerfile(
     );
    
      dist_mem_gen_0 regfile(
-    .clk(clk),           // clock
-    .we(we),             // write enable
-    .a(wr_ad),           // endereço de escrita (4 bits)
-    .d(d),               // dados de escrita (16 bits)
-    .dpra(ad),           // endereço de leitura independente (4 bits)
-    .spo(wr_o),          // saída da porta de escrita (16 bits)
-    .dpo(o)              // saída da porta de leitura (16 bits)
+    .clk(clk),   // Clock
+    .we(we),     // Write enable
+    .a(wr_ad),   // Write address (4-bit)
+    .d(d),       // Write data (16-bit)
+    .dpra(ad),   // Read address (4-bit)
+    .spo(wr_o),  // Data at write address
+    .dpo(o)      // Data at read address
     );
     
- 
 endmodule

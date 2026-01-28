@@ -31,6 +31,7 @@ module uart_tx(
     output reg done
 );
 
+// TX FSM states
     localparam IDLE  = 3'd0;
     localparam START = 3'd1;
     localparam DATA  = 3'd2;
@@ -55,6 +56,7 @@ module uart_tx(
             
             case (state)
                 IDLE: begin
+               // Wait for start; load data and begin start bit
                     tx <= 1'b1;
                     busy <= 0;
                     if (start) begin
@@ -64,8 +66,8 @@ module uart_tx(
                         tick_count <= 0;
                     end
                 end
-                
                 START: begin
+                  // Transmit start bit (0) for 16 ticks
                     tx <= 1'b0;
                     if (tick) begin
                         if (tick_count == 15) begin
@@ -79,11 +81,12 @@ module uart_tx(
                 end
                 
                 DATA: begin
+                // Transmit 8 data bits, LSB first (16 ticks per bit)
                     tx <= shift_reg[0];
                     if (tick) begin
                         if (tick_count == 15) begin
                             tick_count <= 0;
-                            shift_reg <= {1'b0, shift_reg[7:1]};
+                            shift_reg <= {1'b0, shift_reg[7:1]}; // Shift right to next bit
                             if (bit_count == 7) begin
                                 state <= STOP;
                             end else begin
@@ -96,6 +99,7 @@ module uart_tx(
                 end
                 
                 STOP: begin
+                // Transmit stop bit (1) for 16 ticks, then finish
                     tx <= 1'b1;
                     if (tick) begin
                         if (tick_count == 15) begin

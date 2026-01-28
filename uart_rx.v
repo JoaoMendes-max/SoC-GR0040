@@ -29,7 +29,7 @@ module uart_rx(
     output reg ready,
     output reg frame_error
 );
-
+// RX FSM states
     localparam IDLE  = 3'd0;
     localparam START = 3'd1;
     localparam DATA  = 3'd2;
@@ -40,7 +40,7 @@ module uart_rx(
     reg [2:0] bit_count;
     reg [3:0] tick_count;
     
-    // Sincronização 3-FF
+// RX input synchronization (3-FF synchronizer)
     reg [2:0] rx_sync;
     wire rx_synced = rx_sync[2];
     
@@ -62,7 +62,7 @@ module uart_rx(
             data_out <= 0;
             shift_reg <= 0;
         end else begin
-            ready <= 0;  // Pulso de 1 ciclo
+            ready <= 0;  
             
             case (state)
                 IDLE: begin
@@ -75,32 +75,38 @@ module uart_rx(
                 
                 START: begin
                     if (tick) begin
+// Validate start bit (noise filter at mid-bit)
                         if (tick_count == 8) begin
-                            if (rx_synced == 1'b0) begin
+                            if (rx_synced == 1'b1) begin
+                                state <= IDLE;       
                                 tick_count <= 0;
-                                bit_count <= 0;
-                                state <= DATA;
                             end else begin
-                                state <= IDLE;
+                                tick_count <= tick_count + 1;
                             end
-                        end else begin
+                        end 
+                        
+                        else if (tick_count == 15) begin
+                             state <= DATA;          
+                             tick_count <= 0;        
+                             bit_count <= 0;
+                        end 
+                        
+                        else begin
                             tick_count <= tick_count + 1;
                         end
                     end
-                end
+                end 
+                   
                 
                 DATA: begin
                     if (tick) begin
-                        // Sample no meio do bit
                         if (tick_count == 8) begin
                             shift_reg <= {rx_synced, shift_reg[7:1]};
                         end
                         
-                        // Fim do período do bit
                         if (tick_count == 15) begin
                             tick_count <= 0;
                             if (bit_count == 7) begin
-                                // NÃO atualizar data_out aqui!
                                 state <= STOP;
                             end else begin
                                 bit_count <= bit_count + 1;
@@ -113,15 +119,12 @@ module uart_rx(
                 
                 STOP: begin
                     if (tick) begin
-                        // Valida stop bit no meio
                         if (tick_count == 8) begin
                             if (rx_synced == 1'b1) begin
-                                // Stop bit válido - AGORA sim atualiza data_out
                                 data_out <= shift_reg;
                                 frame_error <= 0;
                                 ready <= 1;
                             end else begin
-                                // Frame error - mas ainda entrega o byte
                                 data_out <= shift_reg;
                                 frame_error <= 1;
                                 ready <= 1;

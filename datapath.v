@@ -1,23 +1,5 @@
-    `timescale 1ns / 1ps
-    //////////////////////////////////////////////////////////////////////////////////
-    // Company: 
-    // Engineer: 
-    // 
-    // Create Date: 11/20/2025 08:57:21 PM
-    // Design Name: 
-    // Module Name: datapath
-    // Project Name: 
-    // Target Devices: 
-    // Tool Versions: 
-    // Description: 
-    // 
-    // Dependencies: 
-    // 
-    // Revision:
-    // Revision 0.01 - File Created
-    // Additional Comments:
-    // 
-    //////////////////////////////////////////////////////////////////////////////////
+`timescale 1ns / 1ps
+
 
 module datapath(
     input           clk, rst,
@@ -26,8 +8,8 @@ module datapath(
     input           hit,
     input  [15:0]   insn,
     
-    input  [15:0]   data,  //inout data       
-    output [15:0]   do,   // copia para o do
+    input  [15:0]   data,         
+    output [15:0]   do,     
     input  [3:0]  int_handler,
     
     input is_push,
@@ -46,6 +28,7 @@ module datapath(
     output [15:0]   d_ad,
     output reg      ccz, ccn, ccc, ccv
 );
+// Instruction fields
     wire [3:0] rd  = insn[11:8];
     wire [3:0] rs  = insn[7:4];
     wire [3:0] imm = insn[3:0];
@@ -54,15 +37,20 @@ module datapath(
     wire z, n, co, v;
     reg [15:0] sp;
     reg [15:0] pc;
-    
+    // Register file: read src reg, write back to rd
+
     registerfile regfile(
         .clk(clk), .we(rf_we), .wr_ad(rd), 
         .ad(src_b_sel ? rs : rd), 
         .d(wb_data), .wr_o(dreg), .o(sreg)
     );
     
+    
+    // Immediate prefix  (IMM instruction)
     reg imm_pre_flag;
     reg [11:0] i12_pre; 
+    // Track whether a 12-bit prefix is active
+
     always @(posedge clk) begin
         if (rst) 
         imm_pre_flag <= 0;
@@ -75,6 +63,8 @@ module datapath(
         else 
             i12_pre <= {8'b0, int_handler}; 
     end
+    // Immediate expansion (prefix-based or format-based)
+
     wire sxi = sxi_sel & imm[3];
     wire [10:0] sxi11 = {11{sxi}};
     wire i_4 = sxi | (word_off & imm[0]);
@@ -82,13 +72,17 @@ module datapath(
     wire [15:0] imm16 = imm_pre_flag ? {i12_pre, imm} : 
                         {sxi11, i_4, imm[3:1], i_0};
     
-    
+    // ALU operand selection
+
     wire [15:0] op_a = src_a_sel ? dreg : imm16;
     wire [15:0] op_b = sreg;
     wire [15:0] sum;
     wire c_W, x; 
     reg c;
     wire ci = alu_add_sub ? c : ~c;
+    
+    // Adder/subtractor with carry control
+
     addsub adder(.add(alu_add_sub), .ci(ci), .a(op_a), .b(op_b), 
                  .sum(sum), .x(x), .co(c_W));
     
@@ -112,7 +106,8 @@ module datapath(
     wire [15:0] res_logic_shift = alu_sr ? res_sr : res_log;
     
     assign do = dreg; 
-  
+    
+    
     assign wb_data = is_pop            ? data :           
                  (wb_sel == 2'b01) ? data :
                  (wb_sel == 2'b10) ? pc :
@@ -134,7 +129,7 @@ module datapath(
     
     wire [15:0] sp_next_val = is_push ? (sp - 16'd2) : (sp + 16'd2);
     
-    // SP update (reutiliza os cálculos)
+    // SP update 
     always @(posedge clk) begin
         if (rst)
             sp <= 16'h03FE;

@@ -27,7 +27,7 @@ module baudrate_gen(
 );
 
     reg [15:0] counter;
-    
+    // Generate single-cycle tick every 'divisor' clocks
     always @(posedge clk) begin
         if (rst) begin
             counter <= 0;

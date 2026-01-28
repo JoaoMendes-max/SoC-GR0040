@@ -98,10 +98,9 @@ module uart(
         .frame_error(rx_frame_err)
     );
     
-    // Lógica de Escrita (COM INICIALIZAÇÕES NO RESET)
+// Write Logic 
     always @(posedge clk) begin
         if (rst) begin
-            // INICIALIZAÇÕES AQUI (não em initial block)
             uart_en <= 1'b1;
             tx_int_en <= 1'b0;
             rx_int_en <= 1'b0;
@@ -126,7 +125,7 @@ module uart(
                         rx_int_en <= data[2];
                     end
                     
-                    3'd4: begin  // 0x8408: BAUD_DIV (baixo)
+                    3'd4: begin  // 0x8408: BAUD_DIV (low)
                         baud_div_reg[7:0] <= data[7:0];
                     end
                 endcase
@@ -134,7 +133,7 @@ module uart(
             
             if (we[1] && sel) begin
                 case (ad[3:1])
-                    3'd4: begin  // 0x8408: BAUD_DIV (alto)
+                    3'd4: begin  // 0x8408: BAUD_DIV (high)
                         baud_div_reg[15:8] <= data[15:8];
                     end
                 endcase
@@ -142,19 +141,18 @@ module uart(
         end
     end
     
-    // Lógica de Recepção (COM INICIALIZAÇÕES NO RESET)
+// Reception Logic 
     always @(posedge clk) begin
         if (rst) begin
-            // INICIALIZAÇÕES AQUI
             rx_data_valid <= 1'b0;
             rx_overrun <= 1'b0;
             rx_frame_error <= 1'b0;
             rx_data_reg <= 8'h00;
         end else begin
-            // Byte recebido
+            // Byte received
             if (rx_ready && uart_en) begin
                 if (rx_data_valid) begin
-                    // Overrun: CPU não leu a tempo
+                    // Overrun: CPU did not read in time
                     rx_overrun <= 1;
                 end else begin
                     rx_data_reg <= rx_data_wire;
@@ -172,7 +170,7 @@ module uart(
         end
     end
     
-    // Lógica de Leitura
+    // Reading Logic
     wire [7:0] status_reg = {
         4'b0,
         rx_frame_error,  // Bit 3
@@ -192,7 +190,7 @@ module uart(
                         (ad[3:1] == 3'd4 ? baud_div_reg[15:8] : 8'h00)
                         : 8'bz;
     
-    // Interrupções
+    // Interruptions
     assign int_req = (tx_done && tx_int_en) || (rx_data_valid && rx_int_en);
 
 endmodule

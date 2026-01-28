@@ -19,7 +19,7 @@
 // 
 //////////////////////////////////////////////////////////////////////////////////
 
-//`define AN   15
+`define AN   15
 `define IN   15
 `define N    15
 
@@ -68,8 +68,8 @@ module gr0040(
         .clk(clk), .rst(rst), .i_ad_rst(i_ad_rst), 
         .insn_ce(insn_ce), .hit(hit), .insn(insn),
         .int_handler(int_handler),
-        .data(data),              // ← Para LOAD
-        .do(do),  // ← Para STORE (NOVO)
+        .data(data),              
+        .do(do), 
         .rf_we(rf_we), .src_a_sel(src_a_sel), .src_b_sel(src_b_sel),
         .alu_add_sub(alu_add_sub), .alu_sr(alu_sr), .fn(fn),
         .carry_update_en(carry_update_en),

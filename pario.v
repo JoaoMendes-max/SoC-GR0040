@@ -41,18 +41,11 @@ module pario(ctrl, data, sel, rdy, i, o);
   assign rdy = sel;
  
   always @(posedge clk)
-  //açao de escrita 
-  //data é um input 
-  // este data devia ser o do mas nao esqyecer q fazemos aquela associçao algura la para cima
-  // e é aqui q usamos o data no store !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+  
     if (we[0])
       o <= data[7:0];
 	  
- // vai ser a açao de leitura 
- // vamos ler o q esta no barramento para o data//data é um output para o core  ig 
- // No ficheiro do pario, substitui o assign data[7:0] por isto:
+assign data[7:0]  = oe[0] ? i[7:0] : 8'bz;  
+assign data[15:8] = oe[0] ? 8'b0   : 8'bz;  
 
-assign data[7:0]  = oe[0] ? i[7:0] : 8'bz;  // Parte baixa = valor da entrada
-assign data[15:8] = oe[0] ? 8'b0   : 8'bz;  // Parte alta  = ZEROs
-  //so queremos saber de output enable 0 porque so queremos a parte baixa porque é um periferico de oito bits
  endmodule

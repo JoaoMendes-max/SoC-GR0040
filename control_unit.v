@@ -8,7 +8,7 @@
 // Module Name: control_unit
 // Project Name: 
 // Target Devices: 
-// Tool Versions: 
+// Tool Versions:   
 // Description: 
 // 
 // Dependencies: 
@@ -31,7 +31,7 @@
 `define IMM     (op==8)
 `define Bx      (op==9)
 `define ALU     (`RR|`RI)
-`define RETI    (op==15) // instrução para voltar de uma interrupção
+`define RETI    (op==15) 
 
 // fn decoding
 `define ADD     (fn==0)
@@ -96,6 +96,9 @@ module control_unit(
     wire mem_re, mem_we, is_byte;
     
     assign fn = `RI ? insn[7:4] : insn[3:0]; 
+    
+    // Memory access control (read/write, byte/word)
+
     assign mem_re  = hit & (`LW | `LB | is_pop);
     assign mem_we  = hit & (`SW | `SB | is_push);
     assign is_byte = hit & (`SB | `LB);
@@ -142,14 +145,15 @@ module control_unit(
     assign int_en = hit & ~(`IMM | `JAL | `RETI | (`ALU & (`ADC | `SBC 
     | `CMP | `POP | `PUSH)));
     
-    assign lw = mem_re & ~is_byte; // fica para load e pop
+    assign lw = mem_re & ~is_byte; 
     assign lb = mem_re & is_byte;
-    assign sw = mem_we & ~is_byte; // isto fica para store e push 
+    assign sw = mem_we & ~is_byte; 
     assign sb = mem_we & is_byte;
     
     // Stack operation detection
     assign is_push = hit & (`RR & `PUSH);
     assign is_pop  = hit & (`RR & `POP);
+    //interruption end detection
     assign is_reti = hit & `RETI; 
     
 endmodule

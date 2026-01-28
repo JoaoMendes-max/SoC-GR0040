@@ -40,7 +40,7 @@
   output [`SELN:0] sel;
  
   // on-chip bus abstract control bus
-  //vai nos dizer se vamos ler ou escrever pro preriferico
+  // Decode load/store type to peripheral strobes
   wire [3:0] oe, we;
   assign oe[0] = io & (lw | lb);
   assign oe[1] = io & lw;
@@ -51,13 +51,10 @@
   assign we[2] = 0;
   assign we[3] = 0;
   
-  //vai nos meter tido neste sinal 
-  //reoarar q so passamos os primeiros 7 bitos do d_ad porque o 15 é usado para diser se vamos usar periferico 
-  // e do 11 ao 8 é usado para dizer qual é o periferico q vai para o sel
   assign ctrl={oe,we,io_ad[`CRAN:0],rst,clk };
  
- //acho q o sel nos vai dizer o periferico q é porque os es bit do endereço 11 a 8 do d_ad dizem nos qual é o perifericp
- //os q temos definidos é o timer é o sel 0 e pario o sel2 
+ // Peripheral select decode from address[11:8]
+
   assign sel[0] = io & (io_ad[11:8] == 0);
   assign sel[1] = io & (io_ad[11:8] == 1);
   assign sel[2] = io & (io_ad[11:8] == 2);

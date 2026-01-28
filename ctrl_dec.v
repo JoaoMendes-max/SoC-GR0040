@@ -39,7 +39,6 @@
   wire [3:0] oe_, we_;
   assign { oe_, we_, ad, rst, clk } = ctrl;
   
-  //aqui ja vamos ter o sinal mesmo do proprio periferico e se tiver ativo vamos ativar ou o ler ou escrcer 
   assign oe[0] = sel & oe_[0];
   assign oe[1] = sel & oe_[1];
   assign oe[2] = sel & oe_[2];
