@@ -72,11 +72,11 @@ devem ser regenerados no Vivado (ver [docs/build.md](docs/build.md)):
 3. Definir `soc_top` como modulo de topo e associar os pinos a board alvo.
 4. Sintetizar, implementar e gerar o bitstream.
 
-## Estado e limitacoes conhecidas
+## Notas de design
 
-- Nao existem testbenches versionados no repositorio.
-- O processador e multiciclo, sem pipeline.
-- Em `rtl/top/soc.v`, o bit 2 do vetor de interrupcoes e simultaneamente fixado a 0
-  e ligado a saida de interrupcao do timer, o que constitui um conflito de driver a
-  resolver antes de usar a interrupcao do timer. Ver
-  [docs/interrupts.md](docs/interrupts.md).
+- O processador e multiciclo, sem pipeline. Os acessos a memoria que precisam de
+  mais de um ciclo sao geridos pelo sinal de wait state `rdy`.
+- A memoria de dados e codigo e partilhada (arquitetura de von Neumann), com a RAM
+  dividida em dois bytes para suportar acessos word e byte.
+- O espaco de I/O e distinguido pelo bit 15 do endereco, com cada periferico mapeado
+  num bloco proprio. Detalhes em [docs/memory-map.md](docs/memory-map.md).
