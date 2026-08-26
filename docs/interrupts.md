@@ -1,62 +1,62 @@
-# Interrupcoes
+# Interrupts
 
-O suporte a interrupcoes esta dividido entre o controlador de prioridades
-(`rtl/core/int_controller.v`) e a logica de aceitacao, preempcao e aninhamento no
-wrapper do processador (`rtl/core/gr0041.v`).
+Interrupt support is divided between the priority controller
+(`rtl/core/int_controller.v`) and the acceptance, preemption and nesting logic in
+the processor wrapper (`rtl/core/gr0041.v`).
 
-## Visao geral
+## Overview
 
-- 8 fontes de interrupcao, indexadas de 0 a 7 no `int_req_vector`.
-- 4 niveis de prioridade, codificados em 2 bits. O valor 0 e a prioridade mais alta
-  e o valor 3 a mais baixa.
-- Arbitragem combinacional: entre os pedidos ativos, vence o de prioridade mais alta.
-- Aninhamento preemptivo: uma interrupcao de prioridade superior pode interromper o
-  handler em curso, ate uma profundidade de 4 niveis, gerida por um priority stack.
+- 8 interrupt sources, indexed from 0 to 7 in `int_req_vector`.
+- 4 priority levels, encoded in 2 bits. The value 0 is the highest priority
+  and the value 3 is the lowest.
+- Combinational arbitration: among active requests, the one with the highest priority wins.
+- Preemptive nesting: an interrupt of higher priority can interrupt the current
+  handler, up to a depth of 4 levels, managed by a priority stack.
 
-## Controlador de prioridades (NVIC)
+## Priority Controller (NVIC)
 
-O `int_controller` mantem um registo de prioridade por fonte (8 entradas de 2 bits).
-A arbitragem percorre as fontes ativas e seleciona a de menor valor de prioridade,
-produzindo:
+The `int_controller` maintains a priority register per source (8 entries of 2 bits).
+The arbitration scans active sources and selects the one with the lowest priority value,
+producing:
 
-- `int_req`: existe pelo menos um pedido ativo.
-- `int_req_id`: indice da fonte vencedora.
-- `winning_prio`: prioridade da fonte vencedora.
+- `int_req`: there is at least one active request.
+- `int_req_id`: index of the winning source.
+- `winning_prio`: priority of the winning source.
 
-Prioridades por defeito no reset:
+Default priorities on reset:
 
-| Fonte | Prioridade |
-|-------|------------|
-| 0     | 0 (mais alta) |
-| 1     | 1          |
-| 2     | 2          |
-| 3 a 7 | 3 (mais baixa) |
+| Source | Priority         |
+|--------|------------------|
+| 0      | 0 (highest)      |
+| 1      | 1                |
+| 2      | 2                |
+| 3 to 7 | 3 (lowest)       |
 
-As prioridades sao reconfiguraveis por software escrevendo na regiao do NVIC em
-`0x8300`: o indice da fonte vem de `d_ad[3:1]` e o novo valor de prioridade dos 2
-bits baixos do dado escrito.
+Priorities are reconfigurable by software by writing to the NVIC region at
+`0x8300`: the source index comes from `d_ad[3:1]` and the new priority value from
+the 2 low bits of the written data.
 
-## Aceitacao, preempcao e aninhamento
+## Acceptance, Preemption and Nesting
 
-A logica em `gr0041` controla quando uma interrupcao e aceite:
+The logic in `gr0041` controls when an interrupt is accepted:
 
-- Deteta o flanco do pedido e mantem um bit de pendente.
-- Uma interrupcao so e aceite quando as interrupcoes estao habilitadas, nao ha outra
-  interrupcao a ser servida no mesmo instante, e ou nao ha handler ativo ou o novo
-  pedido tem prioridade superior ao handler em curso (preempcao).
-- Na entrada, a prioridade atual e empurrada para o priority stack e a prioridade do
-  novo handler passa a corrente.
-- No retorno (`RETI`, que leva o endereco de instrucao a `0x0000`), a prioridade
-  anterior e restaurada do stack. Quando o stack esvazia, o estado volta a sem
-  interrupcao ativa.
+- Detects the request edge and maintains a pending bit.
+- An interrupt is only accepted when interrupts are enabled, there is no other
+  interrupt being served at the same instant, and either there is no active handler
+  or the new request has higher priority than the running handler (preemption).
+- On entry, the current priority is pushed onto the priority stack and the new
+  handler's priority becomes current.
+- On return (`RETI`, which takes the instruction address to `0x0000`), the previous
+  priority is restored from the stack. When the stack empties, the state returns to
+  no active interrupt.
 
-O identificador da fonte vencedora e propagado ao datapath como vetor de entrada do
-handler, dirigindo o fluxo de execucao para a rotina de servico correspondente.
+The identifier of the winning source is propagated to the datapath as an input vector
+to the handler, directing execution flow to the corresponding service routine.
 
-## Ligacoes no SoC
+## Connections in the SoC
 
-No `rtl/top/soc.v`, as fontes do `int_req_vector` sao ligadas da seguinte forma:
+In `rtl/top/soc.v`, the sources of `int_req_vector` are connected as follows:
 
 - Bit 0: UART.
 - Bit 2: Timer.
-- Restantes bits: nao usados nesta configuracao.
+- Remaining bits: unused in this configuration.
