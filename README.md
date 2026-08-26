@@ -6,7 +6,7 @@ with priorities and a set of peripherals (timer, parallel I/O, PWM and UART),
 connected by an on-chip bus. The target implementation is a Xilinx FPGA, with
 synthesis and implementation in Vivado.
 
-Academic project developed by Group 6 within the System-on-Chip course unit.
+Academic project developed within the System-on-Chip course unit.
 
 ## Features
 
